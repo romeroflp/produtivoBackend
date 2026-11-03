@@ -1,4 +1,4 @@
-ALTER TABLE category ADD COLUMN color_icon VARCHAR(20) UNIQUE;
+ALTER TABLE category ADD COLUMN color_icon VARCHAR(20);
 
 INSERT INTO category(name, user_id, color_icon)
 VALUES('TRABALHO', NULL, '#1E88E5'),

@@ -42,7 +42,7 @@ public class CategoryController {
         return ResponseEntity.status(HttpStatus.OK).body(catService.updateCategory(request, auth));
     }
 
-    @DeleteMapping("/{categoryId}")
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCategory(@PathVariable Long id, Authentication auth){
         catService.deleteCategory(id, auth);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();

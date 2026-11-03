@@ -32,9 +32,9 @@ public class TaskController{
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping("/{categoryId}")
-    public ResponseEntity<TaskResponse> searchById(@PathVariable Long id){
-        return ResponseEntity.ok(taskService.searchTaskById(id));
+    @GetMapping("/{id}")
+    public ResponseEntity<TaskResponse> searchById(Authentication auth ,@PathVariable Long id){
+        return ResponseEntity.ok(taskService.searchTaskById(auth,id));
     }
 
     @GetMapping("/search/{title}")
@@ -43,7 +43,7 @@ public class TaskController{
     }
 
     @GetMapping("/myTasks")
-    public ResponseEntity<Page<List<TaskSelectAllDataDTO>>> myTasks(Pageable page, Authentication auth){
+    public ResponseEntity<Page<TaskSelectAllDataDTO>> myTasks(Pageable page, Authentication auth){
         return ResponseEntity.status(HttpStatus.OK).body(taskService.myTasks(page, auth));
     }
 

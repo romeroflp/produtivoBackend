@@ -1,6 +1,7 @@
 package com.example.produtivoBackend.domain.tasks.services;
 
 import com.example.produtivoBackend.domain.exceptions.domainExceptions.InvalidCategoryOrNotExistException;
+import com.example.produtivoBackend.domain.exceptions.domainExceptions.InvalidCredentialsException;
 import com.example.produtivoBackend.domain.exceptions.domainExceptions.TaskNotExistOrInvalidException;
 import com.example.produtivoBackend.domain.tasks.DTOs.TaskFilter;
 import com.example.produtivoBackend.domain.tasks.DTOs.TaskRequest;
@@ -39,15 +40,23 @@ public class TaskService{
         String email = token.getName();
         Users user = userRepo.findByEmail(email);
         Category cat = catRepo.findById(taskRequest.categoryId()).orElseThrow(InvalidCategoryOrNotExistException::new);
-        if(cat.getUsers().getId() != null && cat.getUsers().getId() != user.getId()){
-            throw new InvalidCategoryOrNotExistException("O usuário não possui a categoria definida.");
+        long countOfDefaultCategories = catRepo.findAll().stream().filter(c -> c.getUsers() == null).count();
+        if(cat.getUsers() != null && cat.getId() > countOfDefaultCategories){
+            if(!cat.getUsers().getId().equals(user.getId())){
+                throw new InvalidCategoryOrNotExistException("O usuário não possui a categoria definida.");
+            }
         }
         Task task = taskRepo.save(new Task(user, taskRequest, cat));
 
         return new TaskResponse(task);
     }
 
-    public TaskResponse searchTaskById(Long id){
+    public TaskResponse searchTaskById(Authentication auth, Long id){
+        Task task = taskRepo.findById(id).orElseThrow(TaskNotExistOrInvalidException::new);
+        if(!task.getUsers().getEmail().equals(auth.getName())){
+            log.warn("O usuário da tarefa não condiz com o usuário autenticado: A tarefa não será exibida por segurança.");
+            throw new InvalidCredentialsException("O usuário da tarefa não condiz com o usuário autenticado.");
+        }
         return new TaskResponse(taskRepo.findById(id).orElseThrow(TaskNotExistOrInvalidException::new));
 
     }
@@ -55,14 +64,14 @@ public class TaskService{
     public List<TaskResponse> searchTaskByTitle(String identifier, Authentication auth){
 
         UUID userId = userRepo.findByEmail(auth.getName()).getId();
-        List<Task> tasks = taskRepo.findByTitleContaining(identifier, userId).orElseThrow(TaskNotExistOrInvalidException::new);
+        List<Task> tasks = taskRepo.findByTitleContaining(identifier, userId);
 
         return tasks.stream().map(TaskResponse::new).toList();
     }
 
 // Separar e criar um redirecionador dependendo se e um numero ou contem letras. Mudar o regex para verificar se tem alguma letra
 
-    public Page<List<TaskSelectAllDataDTO>> myTasks(Pageable page, Authentication auth){
+    public Page<TaskSelectAllDataDTO> myTasks(Pageable page, Authentication auth){
         UUID userId = userRepo.findByEmail(auth.getName()).getId();
         return taskRepo.findAllByUsers(page, userId);
 
@@ -94,6 +103,7 @@ public class TaskService{
                 cat,
                 request.statusTask(),
                 request.expirationDate(),
+                task.getCreatedIn(),
                 request.recurrent()
         )));
 

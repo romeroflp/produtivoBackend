@@ -124,9 +124,7 @@ public class AccountService implements UserDetailsService {
 
 
     public Page<AuthenticationUserResponseDTO> findAll(Pageable pageable){
-        Page<Users> users = userRepo.findAll(pageable);
-        return new PageImpl<>(users.stream().map(AuthenticationUserResponseDTO::new).toList());
-
+        return userRepo.findAll(pageable).map(AuthenticationUserResponseDTO::new);
     }
 
     public UserResponseDTO updateNameUser(Authentication email,
@@ -134,7 +132,7 @@ public class AccountService implements UserDetailsService {
         Users user = userRepo.findByEmail(email.getName());
 
         if(newName.length() <= 2 || newName.length() > 30 ||
-           newName.matches("^[A-ZÀ-Úa-zà-ú][A-ZÀ-Úa-zà-ú]*(?:[ '-][A-ZÀ-Úa-zà-ú]+)*$") ||
+           !newName.matches("^[A-ZÀ-Úa-zà-ú][A-ZÀ-Úa-zà-ú]*(?:[ '-][A-ZÀ-Úa-zà-ú]+)*$") ||
            newName.isBlank()){
             throw new InvalidCredentialsException("O nome informado não é permitido. Tente novamente.");
         }

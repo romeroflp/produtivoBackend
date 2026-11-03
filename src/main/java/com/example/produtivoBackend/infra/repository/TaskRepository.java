@@ -28,7 +28,7 @@ public interface TaskRepository extends JpaRepository<Task, Long>,
            WHERE LOWER(t.title) LIKE CONCAT('%', LOWER(:title), '%') AND
            t.users.id = :id
            """)
-    Optional<List<Task>> findByTitleContaining(String title, UUID id);
+    List<Task> findByTitleContaining(String title, UUID id);
 
     // O ideal é retornar a entidade e criar o DTO TaskSelectAllDataDto apartir dele dentro do service
     @Query(value = """
@@ -37,7 +37,7 @@ public interface TaskRepository extends JpaRepository<Task, Long>,
         INNER JOIN t.category AS c
         WHERE t.users.id = :userId
     """)
-    Page<List<TaskSelectAllDataDTO>> findAllByUsers(Pageable page, UUID userId);
+    Page<TaskSelectAllDataDTO> findAllByUsers(Pageable page, UUID userId);
 
 //    @Query(value = """
 //        SELECT new com.example.produtivoBackend.domain.tasks.DTOs.TaskSelectAllDataDTO(t.users.categoryId, t.title, t.description, t.createdIn,

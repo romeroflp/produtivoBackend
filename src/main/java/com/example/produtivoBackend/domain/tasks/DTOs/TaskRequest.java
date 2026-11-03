@@ -15,8 +15,10 @@ public record TaskRequest(Long id,
                           String description,
                           @NotNull
                           Long categoryId,
+                          @NotNull
                           StatusTask statusTask,
                           LocalDateTime expirationDate,
+                          @NotNull
                           Boolean recurrent) {
 
     public TaskRequest(Long id, @NotBlank

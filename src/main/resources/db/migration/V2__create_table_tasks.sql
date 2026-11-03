@@ -5,7 +5,7 @@ CREATE TABLE tasks (
        description TEXT,
        created_in TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
        expiration_date TIMESTAMP,
-       category VARCHAR(100) NOT NULL,
+       category VARCHAR(100),
        status_task VARCHAR(100) NOT NULL,
        recurrent BOOLEAN NOT NULL
 

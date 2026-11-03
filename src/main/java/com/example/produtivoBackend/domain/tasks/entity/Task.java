@@ -68,13 +68,13 @@ public class Task {
         this.recurrent = request.recurrent();
     }
 
-    public Task(Users users, String title, String description, Category category, StatusTask statusTask, LocalDateTime expirationDate, Boolean recurrent) {
+    public Task(Users users, String title, String description, Category category, StatusTask statusTask, LocalDateTime createdIn,LocalDateTime expirationDate, Boolean recurrent) {
         this.users = users;
         this.title = title;
         this.description = description;
         this.category = category;
         this.statusTask = statusTask;
-        this.createdIn = LocalDateTime.now();
+        this.createdIn = createdIn;
         this.expirationDate = expirationDate;
         this.recurrent = recurrent;
     }

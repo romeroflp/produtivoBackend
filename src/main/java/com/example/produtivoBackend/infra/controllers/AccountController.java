@@ -1,5 +1,6 @@
 package com.example.produtivoBackend.infra.controllers;
 
+import com.example.produtivoBackend.domain.exceptions.domainExceptions.InvalidCredentialsException;
 import com.example.produtivoBackend.domain.users.DTOs.*;
 import com.example.produtivoBackend.domain.users.entities.Users;
 import com.example.produtivoBackend.domain.users.services.AccountService;
@@ -80,7 +81,7 @@ public class AccountController {
 
     }
 
-    @DeleteMapping("users/deleteUser/{categoryId}")
+    @DeleteMapping("users/deleteUser/{id}")
     public ResponseEntity<Void> deleteUserById(@PathVariable UUID id){
         accountService.deleteUserById(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -88,6 +89,9 @@ public class AccountController {
 
     @PutMapping("users/updateName")
     public ResponseEntity<UserResponseDTO> updateNameUser(Authentication email, @Valid String newName){
+        if(newName.isEmpty()){
+            throw new InvalidCredentialsException("O campo nome está vazio! Informe o nome corretamente.");
+        }
         return ResponseEntity.status(HttpStatus.OK).body(accountService.updateNameUser(email, newName));
 
     }
