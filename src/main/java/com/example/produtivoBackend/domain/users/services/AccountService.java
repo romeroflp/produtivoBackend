@@ -9,7 +9,6 @@ import com.example.produtivoBackend.infra.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -22,7 +21,6 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Optional;
 import java.util.UUID;
 
 @Slf4j
@@ -38,8 +36,6 @@ public class AccountService implements UserDetailsService {
     @Autowired
     private ResetTokenRepository tokenRepo;
 
-    private String codeConfirmReset;
-    private boolean isCorrectCode;
 
 
     @Override
@@ -74,40 +70,55 @@ public class AccountService implements UserDetailsService {
         return new AuthenticationUserResponseDTO(userRepo.save(newUser));
     }
 
-    public String createResetToken(String email){
-        Users user = userRepo.findByEmail(email);
-        ResetToken token = new ResetToken(UUID.randomUUID(), user.getId(),
-                Instant.now().plus(5, ChronoUnit.MINUTES), false);
-        tokenRepo.save(token);
-
-        return token.getToken().toString();
-    }
-
-    public boolean resetTokenIsUsedOrExpired(String tokenResponse){
-        ResetToken token = tokenRepo.findByToken(UUID.fromString(tokenResponse));
-        if(token.isUsed() || token.getExpiredAt().isBefore(Instant.now())){
-            tokenRepo.delete(token);
-            throw new ExpiredOrInvalidTokenException("Token para reset de senha expirado ou inválido");
+    public String saveConfirmCodeInDb(String emailUser, String confirmationCode){
+        Users user = userRepo.findByEmail(emailUser);
+        if(user == null){
+            throw new UserNotFoundException();
         }
-        return false;
+        String encodeConfirmationCode = encoder.encode(confirmationCode);
+        ResetToken resetToken= tokenRepo.save(
+                new ResetToken(user, encodeConfirmationCode, Instant.now().plus(5, ChronoUnit.MINUTES), false));
+
+        return resetToken.getToken().toString();
     }
 
-    public boolean validatingConfirmationCodeForResetPassword(RequestResetPasswordValidateCode codeProvidedByUser){
-        this.isCorrectCode = codeProvidedByUser.codeProvideByUser().equals(this.codeConfirmReset);
-        log.error("{} - {}", this.codeConfirmReset, codeConfirmReset);
-        return isCorrectCode;
+
+//    public String createResetToken(String email){
+//        Users user = userRepo.findByEmail(email);
+//        ResetToken token = new ResetToken(UUID.randomUUID(), user.getId(),
+//                Instant.now().plus(5, ChronoUnit.MINUTES), false);
+//        tokenRepo.save(token);
+//
+//        return token.getToken().toString();
+//    }
+
+    public void resetTokenIsUsedOrExpired(UUID tokenResponse){
+        ResetToken token = tokenRepo.findByToken(tokenResponse);
+        if(token.isVerified() || token.getExpiredAt().isBefore(Instant.now())){
+            tokenRepo.delete(token);
+            throw new ExpiredOrInvalidTokenException("Token para alteração de senha expirado ou inválido");
+        }
+        //Sem retorno pra ver o que acontece
+    }
+
+    public void validationCodeConfirmation(RequestResetPasswordValidateCode requestReset){
+        ResetToken resetToken = tokenRepo.findByToken(requestReset.resetToken());
+        if(encoder.matches(requestReset.codeProvideByUser(), resetToken.getHashConfirmationCode())){
+            resetToken.setVerified(true);
+            tokenRepo.save(resetToken);
+            return;
+        }
+        throw new InvalidNewPasswordConfirmation("Código de confirmação incorreto.");
+
     }
 
     public void resetPasswordConfirm(RequestResetPasswordConfirm credentials){ //retornar o token inves de email
-        if(!this.isCorrectCode || resetTokenIsUsedOrExpired(credentials.resetToken())){
+        ResetToken resetToken = tokenRepo.findByToken(credentials.resetToken());
+        if(!resetToken.isVerified()){
             throw new InvalidNewPasswordConfirmation("Código de confirmação por email incorreto. ");
         }
-        if(!credentials.newPassword().equals(credentials.confirmNewPassword())){
-            log.warn("Senhas não coincidem - senha: "+ credentials.newPassword()+ " - confirmação: "+ credentials.confirmNewPassword());
-            throw new InvalidNewPasswordConfirmation("As senhas informadas não coincidem.");
-        }
 
-        UUID userId = tokenRepo.findByToken(UUID.fromString(credentials.resetToken())).getUserId();
+        UUID userId = tokenRepo.findByToken(credentials.resetToken()).getUser().getId();
 
         Users user = userRepo.findById(userId).orElseThrow(
                 () -> new UserAlreadyExistOrInvalidException("Usuário não foi encontrado. Dados inválidos."));
@@ -116,12 +127,6 @@ public class AccountService implements UserDetailsService {
         userRepo.save(user);
 
     }
-
-    public String generateCodeConfirmPasswordReset(){
-        this.codeConfirmReset = String.valueOf(this.secureRandom.nextInt(10000, 99999));
-        return codeConfirmReset;
-    }
-
 
     public Page<AuthenticationUserResponseDTO> findAll(Pageable pageable){
         return userRepo.findAll(pageable).map(AuthenticationUserResponseDTO::new);

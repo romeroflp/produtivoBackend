@@ -1,4 +1,6 @@
 package com.example.produtivoBackend.domain.users.DTOs;
 
-public record RequestResetPasswordValidateCode(String codeProvideByUser) {
+import java.util.UUID;
+
+public record RequestResetPasswordValidateCode(UUID resetToken, String codeProvideByUser) {
 }

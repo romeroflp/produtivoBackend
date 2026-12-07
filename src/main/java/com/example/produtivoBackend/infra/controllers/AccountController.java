@@ -55,8 +55,10 @@ public class AccountController {
     }
 
     @PostMapping("resetPassword/validate")
-        public ResponseEntity<Boolean> validatingResetPassword(@RequestBody RequestResetPasswordValidateCode codeProvideByUser){
-        return ResponseEntity.status(HttpStatus.OK).body(accountService.validatingConfirmationCodeForResetPassword(codeProvideByUser));
+        public ResponseEntity<String> validatingResetPassword(@RequestBody RequestResetPasswordValidateCode codeProvideByUser){
+            accountService.resetTokenIsUsedOrExpired(codeProvideByUser.resetToken());
+            accountService.validationCodeConfirmation(codeProvideByUser);
+        return ResponseEntity.status(HttpStatus.OK).body("Código validado com sucesso!");
     }
 
     @PostMapping("resetPassword/confirm")
@@ -67,7 +69,7 @@ public class AccountController {
 
 
     //Criar Role de Admin para uso
-    @GetMapping("users/allUsers")
+    @GetMapping("users")
     public ResponseEntity<Page<AuthenticationUserResponseDTO>> findAll(Pageable pageable) {
         return ResponseEntity.status(HttpStatus.OK).body(accountService.findAll(pageable));
 

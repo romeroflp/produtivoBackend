@@ -4,7 +4,9 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-public record RequestResetPasswordConfirm(@Email String resetToken,
+import java.util.UUID;
+
+public record RequestResetPasswordConfirm(UUID resetToken,
                                           @NotBlank
                                           @Size(max = 12, min = 8)
                                           String newPassword,
