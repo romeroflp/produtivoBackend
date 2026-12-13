@@ -22,8 +22,11 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import static com.example.produtivoBackend.infra.repository.SpecificationTaskRepository.hasFilterTask;
 
 @Slf4j
 @Service
@@ -110,39 +113,15 @@ public class TaskService{
     }
 
     public List<TaskResponse> filterTask(TaskFilter filter, Authentication auth){
-        Specification<Task> responseSpecification = Specification.unrestricted();
-
-        if(filter.title() != null){
-            responseSpecification = responseSpecification.and(SpecificationTaskRepository.hasTitle(filter.title()));
-        }
-
-        if(filter.statusTask() != null){
-            responseSpecification = responseSpecification.and(SpecificationTaskRepository.hasStatus(filter.statusTask()));
-        }
-
-        if(filter.recurrent() != null){
-            responseSpecification = responseSpecification.and(SpecificationTaskRepository.hasRecurrent(filter.recurrent()));
-        }
-
-        if(filter.startDate() != null && filter.endDate() == null){
-            responseSpecification = responseSpecification.and(SpecificationTaskRepository.hasTaskOnDate(filter.startDate()));
-        }
-
-        if(filter.startDate() != null && filter.endDate() != null){
-            responseSpecification = responseSpecification.and(SpecificationTaskRepository.hasTaskOnPeriod(filter.startDate(), filter.endDate()));
-        }
-
-        //Refatorar tudo isso pra um Builder
-
         UUID userId = userRepo.findByEmail(auth.getName()).getId();
 
+        Specification<Task> responseSpecification = hasFilterTask(filter);
         List<Task> listTask = taskRepo.findAll(responseSpecification);
+        log.warn("{}", listTask);
+        log.warn("{}", responseSpecification);
         return listTask.stream().filter(t -> t.getUsers().getId() == userId)
                 .map(TaskResponse::new).toList();
 
 
     }
-
-
-
 }

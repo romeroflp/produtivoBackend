@@ -18,7 +18,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
-import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -28,15 +27,11 @@ import java.util.UUID;
 public class AccountService implements UserDetailsService {
 
     @Autowired
-    private SecureRandom secureRandom;
-    @Autowired
     private UserRepository userRepo;
     @Autowired
     private PasswordEncoder encoder;
     @Autowired
     private ResetTokenRepository tokenRepo;
-
-
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
@@ -48,6 +43,13 @@ public class AccountService implements UserDetailsService {
         }
         return userDetails;
 
+    }
+
+    public Users findByEmail(String email){
+        if(userRepo.findByEmail(email) != null){
+            return userRepo.findByEmail(email);
+        }
+        throw new UserNotFoundException();
     }
 
     public UsernamePasswordAuthenticationToken validateCredentials(AuthenticationUserRequestDTO auth){
@@ -82,23 +84,12 @@ public class AccountService implements UserDetailsService {
         return resetToken.getToken().toString();
     }
 
-
-//    public String createResetToken(String email){
-//        Users user = userRepo.findByEmail(email);
-//        ResetToken token = new ResetToken(UUID.randomUUID(), user.getId(),
-//                Instant.now().plus(5, ChronoUnit.MINUTES), false);
-//        tokenRepo.save(token);
-//
-//        return token.getToken().toString();
-//    }
-
     public void resetTokenIsUsedOrExpired(UUID tokenResponse){
         ResetToken token = tokenRepo.findByToken(tokenResponse);
         if(token.isVerified() || token.getExpiredAt().isBefore(Instant.now())){
             tokenRepo.delete(token);
             throw new ExpiredOrInvalidTokenException("Token para alteração de senha expirado ou inválido");
         }
-        //Sem retorno pra ver o que acontece
     }
 
     public void validationCodeConfirmation(RequestResetPasswordValidateCode requestReset){
@@ -112,7 +103,7 @@ public class AccountService implements UserDetailsService {
 
     }
 
-    public void resetPasswordConfirm(RequestResetPasswordConfirm credentials){ //retornar o token inves de email
+    public void resetPasswordConfirm(RequestResetPasswordConfirm credentials){
         ResetToken resetToken = tokenRepo.findByToken(credentials.resetToken());
         if(!resetToken.isVerified()){
             throw new InvalidNewPasswordConfirmation("Código de confirmação por email incorreto. ");

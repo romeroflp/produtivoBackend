@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Objects;
@@ -40,7 +41,10 @@ public class AccountController {
         String token = tokenService.generateToken((Users) Objects.requireNonNull(authentication.getPrincipal(),
                 "Nenhum token foi gerado. Verifique o método generateToken para compreender o erro."));
 
-        return ResponseEntity.status(HttpStatus.OK).body(new UserLoginResponseDTO(token));
+        Users currentUser = accountService.findByEmail(auth.email());
+
+        return ResponseEntity.status(HttpStatus.OK).body(new UserLoginResponseDTO(currentUser.getId(),
+                currentUser.getName(), currentUser.getEmail(), token, currentUser.getCreatedIn()));
     }
 
     @PostMapping("auth/register")

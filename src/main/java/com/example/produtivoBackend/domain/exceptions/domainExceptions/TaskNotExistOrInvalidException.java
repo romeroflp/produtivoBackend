@@ -10,4 +10,9 @@ public class TaskNotExistOrInvalidException extends GlobalErrorExceptionsHandler
 
         super(LocalDateTime.now(), HttpStatus.NOT_FOUND, "Nenhum resultado encontrado. Essa tarefa não existe ou é inválida.");
     }
+
+    public TaskNotExistOrInvalidException(String message){
+        super(LocalDateTime.now(), HttpStatus.NOT_FOUND, message);
+
+    }
 }
