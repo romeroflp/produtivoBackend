@@ -41,7 +41,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                 String email = tokenService.validateToken(token);
                 UserDetails user = userRepo.findByEmail(email);
 
-                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(user, null, null);
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(auth);
 
             }catch (ExpiredOrInvalidTokenException e){
@@ -52,6 +52,12 @@ public class SecurityFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
 
     }
+
+    private String recoverToken(String token){
+        if(token == null) return null;
+        return token.replace("Bearer " , "");
+    }
+
 }
 
 

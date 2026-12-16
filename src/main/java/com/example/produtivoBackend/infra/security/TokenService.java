@@ -43,6 +43,7 @@ public class TokenService {
                       .verify(token)
                       .getSubject();
           }catch (JWTVerificationException e){
+              log.error("{}", e.getMessage(), e);
               throw new ExpiredOrInvalidTokenException();
           }
     }

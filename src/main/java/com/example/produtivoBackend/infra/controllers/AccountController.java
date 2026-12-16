@@ -87,13 +87,13 @@ public class AccountController {
 
     }
 
-    @DeleteMapping("users/deleteUser/{id}")
+    @DeleteMapping("users/{id}/deleteUser")
     public ResponseEntity<Void> deleteUserById(@PathVariable UUID id){
         accountService.deleteUserById(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    @PutMapping("users/updateName")
+    @PatchMapping("users")
     public ResponseEntity<UserResponseDTO> updateNameUser(Authentication email, @Valid String newName){
         if(newName.isEmpty()){
             throw new InvalidCredentialsException("O campo nome está vazio! Informe o nome corretamente.");

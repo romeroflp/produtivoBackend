@@ -1,5 +1,6 @@
 package com.example.produtivoBackend.infra.security;
 
+import com.example.produtivoBackend.infra.security.filterHandlingException.HandlerAccessDeniedFilter;
 import com.example.produtivoBackend.infra.security.filterHandlingException.HandlerAuthenticationEntryPoint;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -29,6 +30,8 @@ public class SecurityConfig {
     private SecurityFilter securityFilter;
     @Autowired
     private HandlerAuthenticationEntryPoint authEntryPoint;
+    @Autowired
+    private HandlerAccessDeniedFilter acessDenied;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) {
@@ -42,9 +45,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/mail/forgotPassword").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/resetPassword/validate").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/resetPassword/confirm").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .exceptionHandling(ex -> ex.authenticationEntryPoint(authEntryPoint))
+                .exceptionHandling(ex -> ex.accessDeniedHandler(acessDenied))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
     }
