@@ -32,7 +32,7 @@ public class CategoryController {
 //
 //    }
 
-    @PostMapping("/save")
+    @PostMapping
     public ResponseEntity<CategoryResponseDTO> createCategory(@RequestBody CategoryRequestDTO request, Authentication user){
         return ResponseEntity.status(HttpStatus.CREATED).body(catService.createCategories(request, user));
     }

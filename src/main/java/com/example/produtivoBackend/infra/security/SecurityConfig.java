@@ -1,80 +1,58 @@
 package com.example.produtivoBackend.infra.security;
 
-import com.example.produtivoBackend.infra.security.filterHandlingException.HandlerAccessDeniedFilter;
-import com.example.produtivoBackend.infra.security.filterHandlingException.HandlerAuthenticationEntryPoint;
+import com.example.produtivoBackend.domain.exceptions.domainExceptions.ExpiredOrInvalidTokenException;
+import com.example.produtivoBackend.infra.repository.UserRepository;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.util.List;
+import java.io.IOException;
 
-@Configuration
-@EnableWebSecurity
-public class SecurityConfig {
+@Slf4j
+@Component
+public class SecurityConfig extends OncePerRequestFilter {
 
     @Autowired
-    private SecurityFilter securityFilter;
+    private TokenService tokenService;
     @Autowired
-    private HandlerAuthenticationEntryPoint authEntryPoint;
-    @Autowired
-    private HandlerAccessDeniedFilter acessDenied;
+    private UserRepository userRepo;
 
-    @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity) {
-        return httpSecurity
-                .cors(cors -> cors.configurationSource(this.corsSource()))
-                .csrf(AbstractHttpConfigurer::disable)
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/users/allUsers").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/mail/forgotPassword").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/resetPassword/validate").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/resetPassword/confirm").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/users").hasRole("ADMIN")
-                        .anyRequest().authenticated())
-                .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(authEntryPoint))
-                .exceptionHandling(ex -> ex.accessDeniedHandler(acessDenied))
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .build();
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+        throws ServletException, IOException {
+        String header = request.getHeader("Authorization");
+
+        if(header != null){
+            try {
+                String token = header.substring("Bearer ".length());
+                String email = tokenService.validateToken(token);
+                UserDetails user = userRepo.findByEmail(email);
+
+                UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                SecurityContextHolder.getContext().setAuthentication(auth);
+
+            }catch (ExpiredOrInvalidTokenException e){
+                log.info("{}", e.getMessage(),e);
+                throw new ExpiredOrInvalidTokenException("Token inválido. Não foi possível realizar a autenticação.");
+            }
+        }
+        filterChain.doFilter(request, response);
+
     }
 
-    @Bean
-    public CorsConfigurationSource corsSource(){
-        CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOrigins(List.of("http://localhost:5173"));
-        config.setAllowedMethods(List.of("GET","POST","DELETE","PATCH", "PUT", "OPTIONS"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-type")); // Permite que outra origem envie requisições
-
-        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
-        source.registerCorsConfiguration("/**",config); // Aplica a config para todas as rotas
-        return source;
-    }
-
-
-    @Bean
-    public AuthenticationManager authManager(AuthenticationConfiguration configuration){
-        return configuration.getAuthenticationManager();
-    }
-
-    @Bean
-    public PasswordEncoder passwordEncoder(){
-        return new BCryptPasswordEncoder();
+    private String recoverToken(String token){
+        if(token == null) return null;
+        return token.replace("Bearer " , "");
     }
 
 }
+
+
