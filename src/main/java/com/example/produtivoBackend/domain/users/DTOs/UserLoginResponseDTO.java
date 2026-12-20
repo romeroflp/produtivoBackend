@@ -1,4 +1,7 @@
 package com.example.produtivoBackend.domain.users.DTOs;
 
-public record UserLoginResponseDTO(String token) {
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public record UserLoginResponseDTO(UUID id, String name, String email,String token, LocalDateTime createdIn) {
 }

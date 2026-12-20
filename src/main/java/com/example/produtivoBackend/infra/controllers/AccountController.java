@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Objects;
@@ -40,7 +41,10 @@ public class AccountController {
         String token = tokenService.generateToken((Users) Objects.requireNonNull(authentication.getPrincipal(),
                 "Nenhum token foi gerado. Verifique o método generateToken para compreender o erro."));
 
-        return ResponseEntity.status(HttpStatus.OK).body(new UserLoginResponseDTO(token));
+        Users currentUser = accountService.findByEmail(auth.email());
+
+        return ResponseEntity.status(HttpStatus.OK).body(new UserLoginResponseDTO(currentUser.getId(),
+                currentUser.getName(), currentUser.getEmail(), token, currentUser.getCreatedIn()));
     }
 
     @PostMapping("auth/register")
@@ -55,8 +59,10 @@ public class AccountController {
     }
 
     @PostMapping("resetPassword/validate")
-        public ResponseEntity<Boolean> validatingResetPassword(@RequestBody RequestResetPasswordValidateCode codeProvideByUser){
-        return ResponseEntity.status(HttpStatus.OK).body(accountService.validatingConfirmationCodeForResetPassword(codeProvideByUser));
+        public ResponseEntity<String> validatingResetPassword(@RequestBody RequestResetPasswordValidateCode codeProvideByUser){
+            accountService.resetTokenIsUsedOrExpired(codeProvideByUser.resetToken());
+            accountService.validationCodeConfirmation(codeProvideByUser);
+        return ResponseEntity.status(HttpStatus.OK).body("Código validado com sucesso!");
     }
 
     @PostMapping("resetPassword/confirm")
@@ -67,7 +73,7 @@ public class AccountController {
 
 
     //Criar Role de Admin para uso
-    @GetMapping("users/allUsers")
+    @GetMapping("users")
     public ResponseEntity<Page<AuthenticationUserResponseDTO>> findAll(Pageable pageable) {
         return ResponseEntity.status(HttpStatus.OK).body(accountService.findAll(pageable));
 
@@ -81,13 +87,13 @@ public class AccountController {
 
     }
 
-    @DeleteMapping("users/deleteUser/{id}")
+    @DeleteMapping("users/{id}/deleteUser")
     public ResponseEntity<Void> deleteUserById(@PathVariable UUID id){
         accountService.deleteUserById(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
-    @PutMapping("users/updateName")
+    @PatchMapping("users")
     public ResponseEntity<UserResponseDTO> updateNameUser(Authentication email, @Valid String newName){
         if(newName.isEmpty()){
             throw new InvalidCredentialsException("O campo nome está vazio! Informe o nome corretamente.");

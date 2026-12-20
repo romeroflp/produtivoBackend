@@ -7,7 +7,6 @@ public class EmailSendResponseDTO{
 
     private String message;
     private String messageId;
-    private String confirmationCode;
     private String token;
 
 

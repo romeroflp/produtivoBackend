@@ -3,20 +3,26 @@ package com.example.produtivoBackend.infra.email.brevoProvider.implementation;
 import com.example.produtivoBackend.domain.exceptions.domainExceptions.EmailSendException;
 import com.example.produtivoBackend.domain.exceptions.domainExceptions.EmailSendInvalidRoute;
 import com.example.produtivoBackend.domain.users.DTOs.RequestCredentialsUser;
+import com.example.produtivoBackend.domain.users.entities.ResetToken;
 import com.example.produtivoBackend.domain.users.services.AccountService;
 import com.example.produtivoBackend.domain.users.services.EmailService;
 import com.example.produtivoBackend.infra.email.brevoProvider.dto.EmailDetailsSending;
 import com.example.produtivoBackend.domain.users.DTOs.EmailSendResponseDTO;
+import com.example.produtivoBackend.infra.repository.ResetTokenRepository;
+import com.example.produtivoBackend.infra.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
-
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -31,9 +37,12 @@ public class EmailBrevoImpl implements EmailService {
     @Autowired
     private AccountService accountService;
 
+    @Autowired
+    private SecureRandom sr;
+
     @Override
     public EmailSendResponseDTO sendEmailForRedefinePassword(RequestCredentialsUser infoUser, String subject) {
-        String confirmationCode = accountService.generateCodeConfirmPasswordReset();
+        String confirmationCode = generateCodeConfirmPasswordReset();
         EmailDetailsSending details = createTemplateEmail(infoUser, subject, confirmationCode);
 
         EmailSendResponseDTO sendEmail;
@@ -51,8 +60,8 @@ public class EmailBrevoImpl implements EmailService {
 
             }
             sendEmail.setMessage("Email enviado para " + infoUser.name() + " no email: " + infoUser.recipientEmail());
-            sendEmail.setConfirmationCode(confirmationCode);
-            sendEmail.setToken(accountService.createResetToken(infoUser.recipientEmail()));
+
+            sendEmail.setToken(accountService.saveConfirmCodeInDb(infoUser.recipientEmail(), confirmationCode));
 
         }catch (EmailSendException e) {
             throw e;
@@ -64,6 +73,7 @@ public class EmailBrevoImpl implements EmailService {
             log.warn("{}", e.getMessage(), e);
             throw new EmailSendException();
         }
+
 
         return sendEmail;
     }
@@ -79,6 +89,16 @@ public class EmailBrevoImpl implements EmailService {
 
         return new EmailDetailsSending(infoUser.name(), infoUser.recipientEmail(), subject, html);
     }
+
+//    private void saveConfirmCodeInDb(RequestCredentialsUser infoUser, String hashConfirmationCode){
+//        UUID userId = userRepo.findByEmail(infoUser.recipientEmail()).getId();
+//        resetRepo.save(new ResetToken(userId, hashConfirmationCode));
+//    }
+
+    private String generateCodeConfirmPasswordReset(){
+        return String.valueOf(this.sr.nextInt(10000, 99999));
+    }
+
 
 
 

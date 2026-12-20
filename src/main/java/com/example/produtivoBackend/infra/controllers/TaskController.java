@@ -7,6 +7,7 @@ import com.example.produtivoBackend.domain.tasks.DTOs.TaskSelectAllDataDTO;
 import com.example.produtivoBackend.domain.tasks.services.TaskService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.engine.transaction.internal.jta.JtaStatusHelper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/task")
 public class TaskController{
@@ -60,6 +62,7 @@ public class TaskController{
 
     @GetMapping("/fillTasks")
     public ResponseEntity<List<TaskResponse>> searchFilterTask(TaskFilter filter, Authentication auth){
+        log.warn("{}", filter);
         return ResponseEntity.ok(taskService.filterTask(filter, auth));
 
     }
