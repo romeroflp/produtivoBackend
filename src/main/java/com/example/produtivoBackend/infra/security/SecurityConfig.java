@@ -43,7 +43,6 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/token/refresh").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/token/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/users/allUsers").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/mail/forgotPassword").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/resetPassword/validate").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/resetPassword/confirm").permitAll()
