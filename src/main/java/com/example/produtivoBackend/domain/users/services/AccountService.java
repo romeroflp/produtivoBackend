@@ -1,11 +1,16 @@
 package com.example.produtivoBackend.domain.users.services;
 
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
 import com.example.produtivoBackend.domain.exceptions.domainExceptions.*;
 import com.example.produtivoBackend.domain.users.DTOs.*;
 import com.example.produtivoBackend.domain.users.entities.ResetToken;
+import com.example.produtivoBackend.domain.users.entities.UserRoles;
 import com.example.produtivoBackend.domain.users.entities.Users;
 import com.example.produtivoBackend.infra.repository.ResetTokenRepository;
 import com.example.produtivoBackend.infra.repository.UserRepository;
+import com.example.produtivoBackend.infra.security.TokenService;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -31,7 +36,9 @@ public class AccountService implements UserDetailsService {
     @Autowired
     private PasswordEncoder encoder;
     @Autowired
-    private ResetTokenRepository tokenRepo;
+    private ResetTokenRepository resetTokenRepo;
+    @Autowired
+    private TokenService tokenService;
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
@@ -52,6 +59,36 @@ public class AccountService implements UserDetailsService {
         throw new UserNotFoundException();
     }
 
+    public TokenPairResponseDTO refresh(String refreshToken){
+        DecodedJWT jwt = tokenService.verify(refreshToken, TokenService.REFRESH);
+        Users user = userRepo.findByEmail(jwt.getIssuer());
+
+        if(user == null || !tokenService.matchesVersion(jwt, user)){
+            throw new ExpiredOrInvalidTokenException("Token inválido ou expirado.");
+        }
+        return new TokenPairResponseDTO(tokenService.generateRefreshToken(user), tokenService.generateAccessToken(user));
+    }
+
+    @Transactional
+    public void logout(String refresh){
+        try{
+            DecodedJWT jwt = tokenService.verify(refresh, TokenService.REFRESH);
+            Users user = userRepo.findByEmail(jwt.getSubject());
+
+            if (user != null && tokenService.matchesVersion(jwt, user)) {
+                userRepo.incremetTokenVersion(user.getId());
+            }
+        } catch (JWTVerificationException e) {
+            log.warn("JWT error - Possível Token já revogado utilizado: {}", e.getMessage(), e);
+            throw new ExpiredOrInvalidTokenException();
+        }
+    }
+
+    @Transactional
+    public void revokeAllSessions(UUID userId){
+        userRepo.incremetTokenVersion(userId);
+    }
+
     public UsernamePasswordAuthenticationToken validateCredentials(AuthenticationUserRequestDTO auth){
         UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(auth.email(), auth.password());
         UserDetails details = loadUserByUsername(auth.email());
@@ -62,6 +99,7 @@ public class AccountService implements UserDetailsService {
 
         return authToken;
     }
+
 
     public AuthenticationUserResponseDTO registerUser(UserRequestDTO request){
         if(userRepo.findByEmail(request.email()) != null) {
@@ -78,25 +116,25 @@ public class AccountService implements UserDetailsService {
             throw new UserNotFoundException();
         }
         String encodeConfirmationCode = encoder.encode(confirmationCode);
-        ResetToken resetToken= tokenRepo.save(
+        ResetToken resetToken= resetTokenRepo.save(
                 new ResetToken(user, encodeConfirmationCode, Instant.now().plus(5, ChronoUnit.MINUTES), false));
 
         return resetToken.getToken().toString();
     }
 
     public void resetTokenIsUsedOrExpired(UUID tokenResponse){
-        ResetToken token = tokenRepo.findByToken(tokenResponse);
+        ResetToken token = resetTokenRepo.findByToken(tokenResponse);
         if(token.isVerified() || token.getExpiredAt().isBefore(Instant.now())){
-            tokenRepo.delete(token);
+            resetTokenRepo.delete(token);
             throw new ExpiredOrInvalidTokenException("Token para alteração de senha expirado ou inválido");
         }
     }
 
     public void validationCodeConfirmation(RequestResetPasswordValidateCode requestReset){
-        ResetToken resetToken = tokenRepo.findByToken(requestReset.resetToken());
+        ResetToken resetToken = resetTokenRepo.findByToken(requestReset.resetToken());
         if(encoder.matches(requestReset.codeProvideByUser(), resetToken.getHashConfirmationCode())){
             resetToken.setVerified(true);
-            tokenRepo.save(resetToken);
+            resetTokenRepo.save(resetToken);
             return;
         }
         throw new InvalidNewPasswordConfirmation("Código de confirmação incorreto.");
@@ -104,18 +142,20 @@ public class AccountService implements UserDetailsService {
     }
 
     public void resetPasswordConfirm(RequestResetPasswordConfirm credentials){
-        ResetToken resetToken = tokenRepo.findByToken(credentials.resetToken());
+        ResetToken resetToken = resetTokenRepo.findByToken(credentials.resetToken());
         if(!resetToken.isVerified()){
             throw new InvalidNewPasswordConfirmation("Código de confirmação por email incorreto. ");
         }
 
-        UUID userId = tokenRepo.findByToken(credentials.resetToken()).getUser().getId();
+        UUID userId = resetTokenRepo.findByToken(credentials.resetToken()).getUser().getId();
 
         Users user = userRepo.findById(userId).orElseThrow(
                 () -> new UserAlreadyExistOrInvalidException("Usuário não foi encontrado. Dados inválidos."));
 
         user.setPassword(this.encoder.encode(credentials.newPassword()));
         userRepo.save(user);
+
+        this.revokeAllSessions(userId);
 
     }
 
@@ -144,7 +184,5 @@ public class AccountService implements UserDetailsService {
     public void deleteUserById(UUID id){
         userRepo.deleteById(id);
     }
-
-
 
 }

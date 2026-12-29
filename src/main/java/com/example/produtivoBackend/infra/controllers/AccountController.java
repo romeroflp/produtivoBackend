@@ -15,7 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Objects;
@@ -36,15 +35,16 @@ public class AccountController {
     @PostMapping("auth/login")
     public ResponseEntity<UserLoginResponseDTO> login(@RequestBody @Valid AuthenticationUserRequestDTO auth){
         UsernamePasswordAuthenticationToken authToken = this.accountService.validateCredentials(auth);
-
         Authentication authentication = this.authenticationManager.authenticate(authToken);
-        String token = tokenService.generateToken((Users) Objects.requireNonNull(authentication.getPrincipal(),
-                "Nenhum token foi gerado. Verifique o método generateToken para compreender o erro."));
+        log.warn("{}", authToken.getAuthorities());
+        Users user = (Users) Objects.requireNonNull(authentication.getPrincipal(),
+                "Nenhum token foi gerado. Verifique os métodos de geração de tokens.");
+        String accessToken = tokenService.generateAccessToken(user);
+        String refreshToken = tokenService.generateRefreshToken(user);
 
         Users currentUser = accountService.findByEmail(auth.email());
-
         return ResponseEntity.status(HttpStatus.OK).body(new UserLoginResponseDTO(currentUser.getId(),
-                currentUser.getName(), currentUser.getEmail(), token, currentUser.getCreatedIn()));
+                currentUser.getName(), currentUser.getEmail(), accessToken, refreshToken,currentUser.getCreatedIn()));
     }
 
     @PostMapping("auth/register")
@@ -52,10 +52,26 @@ public class AccountController {
         AuthenticationUserResponseDTO userResponse = accountService.registerUser(userRequestDTO);
         UsernamePasswordAuthenticationToken data = new UsernamePasswordAuthenticationToken(userRequestDTO.email(), userRequestDTO.password());
         Authentication auth = this.authenticationManager.authenticate(data);
-        String token = tokenService.generateToken((Users) Objects.requireNonNull(auth.getPrincipal(),
-                "Nenhum token foi gerado. Verifique o método generateToken para compreender o erro." ));
-        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthenticationUserResponseDTO(userResponse,token));
+        Users user = (Users) Objects.requireNonNull(auth.getPrincipal(),
+                "Nenhum token foi gerado. Verifique os métodos de geração de tokens.");
 
+        String accessToken = tokenService.generateAccessToken(user);
+        String refreshToken = tokenService.generateRefreshToken(user);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(new AuthenticationUserResponseDTO(userResponse,accessToken, refreshToken));
+
+    }
+
+    @PostMapping("/token/refresh")
+    public ResponseEntity<TokenPairResponseDTO> refresh(@RequestBody @Valid RefreshTokenRequestDTO request){
+        return ResponseEntity.ok(accountService.refresh(request.refreshToken()));
+
+    }
+
+    @PostMapping("/token/logout")
+    public ResponseEntity<Void> logout (@RequestBody @Valid RefreshTokenRequestDTO request){
+        accountService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("resetPassword/validate")
@@ -87,7 +103,7 @@ public class AccountController {
 
     }
 
-    @DeleteMapping("users/{id}/deleteUser")
+    @DeleteMapping("users/{id}")
     public ResponseEntity<Void> deleteUserById(@PathVariable UUID id){
         accountService.deleteUserById(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -99,6 +115,6 @@ public class AccountController {
             throw new InvalidCredentialsException("O campo nome está vazio! Informe o nome corretamente.");
         }
         return ResponseEntity.status(HttpStatus.OK).body(accountService.updateNameUser(email, newName));
-
     }
+
 }
