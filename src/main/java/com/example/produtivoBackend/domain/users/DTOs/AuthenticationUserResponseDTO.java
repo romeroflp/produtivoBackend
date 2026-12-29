@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record AuthenticationUserResponseDTO(UUID id, String name, String email, String AccessToken, String refreshToken,@JsonIgnore LocalDateTime createdIn) {
+public record AuthenticationUserResponseDTO(UUID id, String name, String email, String accessToken, String refreshToken,@JsonIgnore LocalDateTime createdIn) {
 
     public AuthenticationUserResponseDTO(Users user) {
         this(user.getId(), user.getName(), user.getEmail(), null, null,user.getCreatedIn());

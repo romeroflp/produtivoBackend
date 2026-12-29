@@ -70,7 +70,7 @@ public class TokenService {
                     .verify(token);
         }catch (JWTVerificationException e){
             log.warn("Token rejeitado: {}", e.getMessage());
-            throw new JWTVerificationException("Token invalido ou expirado.");
+            throw new ExpiredOrInvalidTokenException("Token invalido ou expirado.");
         }
     }
 

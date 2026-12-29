@@ -61,12 +61,12 @@ public class AccountService implements UserDetailsService {
 
     public TokenPairResponseDTO refresh(String refreshToken){
         DecodedJWT jwt = tokenService.verify(refreshToken, TokenService.REFRESH);
-        Users user = userRepo.findByEmail(jwt.getIssuer());
+        Users user = userRepo.findByEmail(jwt.getSubject());
 
         if(user == null || !tokenService.matchesVersion(jwt, user)){
             throw new ExpiredOrInvalidTokenException("Token inválido ou expirado.");
         }
-        return new TokenPairResponseDTO(tokenService.generateRefreshToken(user), tokenService.generateAccessToken(user));
+        return new TokenPairResponseDTO(tokenService.generateAccessToken(user), tokenService.generateRefreshToken(user));
     }
 
     @Transactional
