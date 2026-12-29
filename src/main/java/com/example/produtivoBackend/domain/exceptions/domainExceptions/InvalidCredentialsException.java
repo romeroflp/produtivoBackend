@@ -7,6 +7,6 @@ import java.time.LocalDateTime;
 
 public class InvalidCredentialsException extends GlobalErrorExceptionsHandlers {
     public InvalidCredentialsException(String message) {
-        super(LocalDateTime.now(), HttpStatus.UNAUTHORIZED, message);
+        super(LocalDateTime.now(), HttpStatus.NOT_FOUND, message);
     }
 }

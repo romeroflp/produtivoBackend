@@ -1,12 +1,9 @@
 package com.example.produtivoBackend.infra.controllers;
 
-import com.example.produtivoBackend.domain.exceptions.domainExceptions.InvalidCategoryOrNotExistException;
 import com.example.produtivoBackend.domain.tasks.DTOs.CategoryRequestDTO;
 import com.example.produtivoBackend.domain.tasks.DTOs.CategoryResponseDTO;
 import com.example.produtivoBackend.domain.tasks.services.CategoryService;
-import com.example.produtivoBackend.infra.security.SecurityConfig;
 import com.example.produtivoBackend.infra.security.SecurityFilter;
-import org.apache.tomcat.util.http.parser.Authorization;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +20,6 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -33,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 
 @WebMvcTest(controllers = CategoryController.class,
-        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = SecurityConfig.class))
+        excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = SecurityFilter.class))
 
 @AutoConfigureMockMvc(addFilters = false)
 class CategoryControllerTest {

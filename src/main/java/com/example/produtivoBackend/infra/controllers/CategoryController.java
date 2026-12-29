@@ -25,19 +25,12 @@ public class CategoryController {
         return ResponseEntity.status(HttpStatus.OK).body(catService.listCategories(auth));
     }
 
-//    @GetMapping("/myCategories")
-//    public ResponseEntity<List<CategoryResponseDTO>> listMyCategories(Authentication auth){
-//        String email = auth.getName();
-//        return ResponseEntity.status(HttpStatus.OK).body(catService.listMyCategories(email));
-//
-//    }
-
     @PostMapping
     public ResponseEntity<CategoryResponseDTO> createCategory(@RequestBody CategoryRequestDTO request, Authentication user){
         return ResponseEntity.status(HttpStatus.CREATED).body(catService.createCategories(request, user));
     }
 
-    @PatchMapping("/updateCategory")
+    @PatchMapping("")
     public ResponseEntity<CategoryResponseDTO> updateCategory(@RequestBody CategoryRequestDTO request, Authentication auth){
         return ResponseEntity.status(HttpStatus.OK).body(catService.updateCategory(request, auth));
     }

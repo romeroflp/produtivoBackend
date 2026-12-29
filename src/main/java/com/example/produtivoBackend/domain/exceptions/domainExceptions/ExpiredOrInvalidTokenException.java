@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public class ExpiredOrInvalidTokenException extends GlobalErrorExceptionsHandlers {
 
     public ExpiredOrInvalidTokenException() {
-        super(LocalDateTime.now(), HttpStatus.FORBIDDEN, "A sessão expirou por inatividade.");
+        super(LocalDateTime.now(), HttpStatus.UNAUTHORIZED, "A sessão expirou por inatividade.");
 
     }
 

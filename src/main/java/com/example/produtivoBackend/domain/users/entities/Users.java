@@ -40,6 +40,10 @@ public class Users implements UserDetails {
 
     private LocalDateTime createdIn;
 
+    @Setter(AccessLevel.NONE)
+    @Column(name = "token_version", nullable = false, updatable = false)
+    private int tokenVersion = 0;
+
 
     public Users(UserRequestDTO requestDTO){
         this.name = requestDTO.name();
@@ -51,7 +55,7 @@ public class Users implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
-        if(this.userRole == UserRoles.ADMIN) return List.of(new SimpleGrantedAuthority("ADMIN"), new SimpleGrantedAuthority("USER"));
+        if(this.userRole == UserRoles.ADMIN) return List.of(new SimpleGrantedAuthority("ROLE_ADMIN"), new SimpleGrantedAuthority("ROLE_USER"));
         return List.of(new SimpleGrantedAuthority("USER"));
 
     }

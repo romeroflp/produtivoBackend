@@ -50,7 +50,7 @@ public class CategoryService {
 
         String emailByCategory = catRepo.findById(request.id()).orElseThrow(InvalidCategoryOrNotExistException::new)
                 .getUsers().getEmail();
-        if(user.getEmail().equals(emailByCategory)){
+        if(!user.getEmail().equals(emailByCategory)){
             throw new InvalidCategoryOrNotExistException("Não foi possível atualizar essa categoria.");
         }
 
